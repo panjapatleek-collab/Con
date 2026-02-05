@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitLife | ฟิตเนสอัจฉริยะ</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --primary: #00ff88;
+      --dark: #0f172a;
+      --card: #020617;
+      --light: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: Montserrat, sans-serif
+    }
+
+    body {
+      margin: 0;
+      background: var(--dark);
+      color: var(--light)
+    }
+
+    .hidden {
+      display: none
+    }
+
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 8%;
+      background: var(--card)
+    }
+
+    nav h1 {
+      color: var(--primary);
+      margin: 0
+    }
+
+    nav button {
+      background: var(--primary);
+      border: none;
+      padding: 10px 22px;
+      border-radius: 30px;
+      font-weight: 600;
+      cursor: pointer
+    }
+
+    section {
+      padding: 40px 8%
+    }
+
+    .card {
+      background: var(--card);
+      padding: 24px;
+      border-radius: 18px;
+      margin-bottom: 28px
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: none
+    }
+
+    textarea {
+      height: 110px
+    }
+
+    .btn {
+      width: 100%;
+      background: var(--primary);
+      color: #000;
+      padding: 14px;
+      border: none;
+      border-radius: 30px;
+      font-weight: 600;
+      cursor: pointer
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px
+    }
+
+    iframe {
+      width: 100%;
+      height: 520px;
+      border: none;
+      border-radius: 16px;
+      background: #000
+    }
+
+    .motivation {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.7;
+      white-space: pre-line
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOGIN -->
+  <section id="loginPage">
+    <div class="card">
+      <h2>เข้าสู่ระบบ</h2>
+      <form onsubmit="login(event)">
+        <input id="email" type="email" placeholder="อีเมล" required><br><br>
+        <input id="password" type="password" placeholder="รหัสผ่านอย่างน้อย 6 ตัว" required><br><br>
+        <button class="btn">เข้าสู่ระบบ</button>
+        <p id="loginMsg"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="hidden">
+    <nav>
+      <h1>FitLife Dashboard</h1>
+      <button onclick="logout()">ออกจากระบบ</button>
+    </nav>
+
+    <section>
+      <div class="card">
+        <h3>ข้อมูลร่างกาย</h3>
+        <input id="weight" type="number" placeholder="น้ำหนัก (กก.)"><br><br>
+        <input id="height" type="number" placeholder="ส่วนสูง (ซม.)"><br><br>
+        <button class="btn" onclick="saveProfile()">บันทึกข้อมูล</button>
+        <p id="profileMsg"></p>
+      </div>
+    </section>
+
+    <section id="features" class="hidden">
+
+      <div class="card">
+        <h3>แรงบันดาลใจวันนี้</h3>
+        <p id="motivationText" class="motivation"></p>
+      </div>
+
+      <div class="card">
+        <h3>เลือกหมวดวิดีโอ</h3>
+        <div class="grid">
+          <button class="btn" onclick="watchVideo('ขา')">ขา</button>
+          <button class="btn" onclick="watchVideo('แขน')">แขน</button>
+          <button class="btn" onclick="watchVideo('ทั้งตัว')">ทั้งตัว</button>
+          <button class="btn" onclick="watchVideo('อก')">อก</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 id="videoTitle">วิดีโอออกกำลังกาย</h3>
+        <iframe id="videoFrame" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+
+      <div class="card">
+        <h3>ปรึกษาผู้เชี่ยวชาญ</h3>
+        <p>ติดต่อโค้ชโดยตรงผ่าน LINE</p>
+        <button class="btn" onclick="goLine()">ปรึกษาผู้เชี่ยวชาญผ่าน LINE</button>
+      </div>
+
+      <div class="card">
+        <h3>สถิติการออกกำลังกาย</h3>
+        <canvas id="progressChart"></canvas>
+      </div>
+
+    </section>
+  </div>
+
+  <script>
+    /* ===== VIDEO LINKS ===== */
+    const videos = {
+      "ขา": "https://drive.google.com/file/d/1hr3le4JSgQda-_3bl8tVXHUOnAQNP87E/preview",
+      "แขน": "https://drive.google.com/file/d/1Tsm7qexw9Gv0xy4WdP8NEdJG1VwerHg3/preview",
+      "ทั้งตัว": "https://drive.google.com/file/d/1-Ef9guWGVdyTp-wYq7Kwx4XoRyeV03Df/preview",
+      "อก": "https://drive.google.com/file/d/16ZiR9gJrRn_yqo03lqGM87cjJAHEUbYR/preview"
+    };
+
+    /* ===== MOTIVATION (LONG & REAL) ===== */
+    const motivations = [
+      `วันนี้คุณอาจเหนื่อย อาจไม่อยากลุก
+แต่นั่นแปลว่าคุณกำลังเปลี่ยนแปลง
+ไม่มีใครสำเร็จโดยไม่ผ่านความลำบาก
+อย่าหยุด เพราะคุณมาไกลเกินกว่าจะถอยแล้ว`,
+
+      `ร่างกายนี้จะตอบแทนทุกหยดเหงื่อ
+ไม่ใช่วันนี้ ก็วันหนึ่ง
+สิ่งที่คุณทำอยู่ไม่สูญเปล่า
+มันกำลังสร้างคุณในเวอร์ชันที่ดีกว่า`,
+
+      `อย่าเปรียบเทียบตัวเองกับใคร
+แค่เก่งกว่าเมื่อวานก็พอ
+ความสม่ำเสมอชนะทุกอย่าง
+และคุณกำลังทำมันอยู่`,
+
+      `ถ้าคุณท้อ แปลว่าคุณยังสู้
+ถ้าคุณเหนื่อย แปลว่าคุณไม่ยอมแพ้
+หยุดได้ แต่ห้ามเลิก
+เพราะเส้นชัยอยู่ใกล้กว่าที่คิด`
+    ];
+
+    function showMotivation() {
+      motivationText.innerText = motivations[Math.floor(Math.random() * motivations.length)];
+    }
+
+    /* ===== STATE ===== */
+    let user = JSON.parse(localStorage.getItem("fitlife_user"));
+    let profile = JSON.parse(localStorage.getItem("fitlife_profile")) || {};
+    let stats = JSON.parse(localStorage.getItem("fitlife_stats")) || { "ขา": 0, "แขน": 0, "ทั้งตัว": 0, "อก": 0 };
+    let chart;
+
+    if (user) showDashboard();
+
+    /* ===== LOGIN ===== */
+    function login(e) {
+      e.preventDefault();
+      if (password.value.length < 6) {
+        loginMsg.innerText = "รหัสผ่านต้องอย่างน้อย 6 ตัว";
+        return;
+      }
+      localStorage.setItem("fitlife_user", JSON.stringify({ email: email.value }));
+      showDashboard();
+    }
+    function logout() {
+      localStorage.clear();
+      location.reload();
+    }
+    function showDashboard() {
+      loginPage.classList.add("hidden");
+      dashboard.classList.remove("hidden");
+      checkProfile();
+    }
+
+    /* ===== PROFILE ===== */
+    function saveProfile() {
+      profile = { w: +weight.value, h: +height.value };
+      localStorage.setItem("fitlife_profile", JSON.stringify(profile));
+      profileMsg.innerText = "บันทึกข้อมูลเรียบร้อย";
+      checkProfile();
+    }
+    function checkProfile() {
+      if (profile.w && profile.h) {
+        features.classList.remove("hidden");
+        showMotivation();
+        initChart();
+      }
+    }
+
+    /* ===== VIDEO ===== */
+    function watchVideo(type) {
+      stats[type]++;
+      localStorage.setItem("fitlife_stats", JSON.stringify(stats));
+      videoTitle.innerText = "ออกกำลังกายหมวด " + type;
+      videoFrame.src = videos[type];
+      showMotivation();
+      updateChart();
+    }
+
+    /* ===== LINE ===== */
+    function goLine() {
+      const lineLink = "https://line.me/ti/p/K-Lj5J2AcC"; // 🔥 ใส่ LINE คุณตรงนี้
+      window.open(lineLink, "_blank");
+    }
+
+    /* ===== CHART ===== */
+    function initChart() {
+      if (chart) return;
+      chart = new Chart(progressChart, {
+        type: "bar",
+        data: { labels: Object.keys(stats), datasets: [{ label: "จำนวนครั้ง", data: Object.values(stats) }] }
+      });
+    }
+    function updateChart() {
+      chart.data.datasets[0].data = Object.values(stats);
+      chart.update();
+    }
+  </script>
+
+</body>
+
+</html>
